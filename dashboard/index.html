@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Feedback Dashboard</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 40px;
+      background: #f9fafb;
+      color: #111827;
+    }
+
+    h1 {
+      margin-bottom: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 30px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    /* ---------- TABLE STYLES ---------- */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    thead {
+      background-color: #f1f5f9;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      color: #334155;
+    }
+
+    tbody tr:hover {
+      background-color: #f9fafb;
+    }
+
+    td.sentiment-positive {
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    td.sentiment-negative {
+      color: #b91c1c;
+      font-weight: 500;
+    }
+
+    td.sentiment-mixed {
+      color: #b45309;
+      font-weight: 500;
+    }
+
+    td.sentiment-unknown {
+      color: #64748b;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>📊 Feedback Dashboard</h1>
+
+<div class="grid">
+  <div class="card">
+    <h3>Feedback by Source</h3>
+    <canvas id="sourceChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Sentiment Distribution</h3>
+    <canvas id="sentimentChart"></canvas>
+  </div>
+
+  <div class="card" style="grid-column: span 2">
+    <h3>Recent Feedback</h3>
+
+    <table id="feedbackTable">
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Sentiment</th>
+          <th>Feedback</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const API_URL =
+    "https://feedback-analysis.kashmirachetan75.workers.dev/api/feedback";
+
+  async function loadData() {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+
+    /* ---------- AGGREGATIONS ---------- */
+    const sourceCounts = {};
+    const sentimentCounts = {};
+
+    data.forEach((f) => {
+      sourceCounts[f.source] = (sourceCounts[f.source] || 0) + 1;
+      sentimentCounts[f.sentiment] =
+        (sentimentCounts[f.sentiment] || 0) + 1;
+    });
+
+    /* ---------- SOURCE BAR CHART ---------- */
+    new Chart(document.getElementById("sourceChart"), {
+      type: "bar",
+      data: {
+        labels: Object.keys(sourceCounts),
+        datasets: [
+          {
+            label: "Count",
+            data: Object.values(sourceCounts),
+            backgroundColor: "#3b82f6",
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+        },
+      },
+    });
+
+    /* ---------- SENTIMENT PIE CHART ---------- */
+    new Chart(document.getElementById("sentimentChart"), {
+      type: "pie",
+      data: {
+        labels: Object.keys(sentimentCounts),
+        datasets: [
+          {
+            data: Object.values(sentimentCounts),
+            backgroundColor: [
+              "#22c55e",
+              "#f97316",
+              "#ef4444",
+              "#94a3b8",
+            ],
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+      },
+    });
+
+    /* ---------- RECENT FEEDBACK TABLE ---------- */
+    const tbody = document.querySelector("#feedbackTable tbody");
+    tbody.innerHTML = "";
+
+    data.slice(0, 10).forEach((f) => {
+      const tr = document.createElement("tr");
+
+      const sentimentClass =
+        "sentiment-" + (f.sentiment || "unknown");
+
+      tr.innerHTML = `
+        <td>${f.source}</td>
+        <td class="${sentimentClass}">
+          ${f.sentiment || "unknown"}
+        </td>
+        <td>${f.message}</td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  loadData();
+</script>
+
+</body>
+</html>
